@@ -1,0 +1,4 @@
+genre_name,raw_movie_count,raw_voted_count,raw_avg_rating_voted,raw_avg_rating_all,raw_revenue_reporting_count,raw_total_revenue_usd,raw_avg_revenue_usd,raw_valid_fin_count,raw_total_profit_usd,star_movie_count,star_avg_rating_voted,star_total_revenue_usd,star_total_profit_usd,match_status
+Action,1154,1149,6.0156,5.9895,940,162959914515.0,173361611.19,915,105041561773.0,1154,6.0156,162959914515.0,105041561773.0,EXACT_MATCH
+Comedy,1722,1709,5.9908,5.9456,1174,122760517608.0,104566028.63,1101,80319039894.0,1722,5.9908,122760517608.0,80319039894.0,EXACT_MATCH
+Drama,2297,2275,6.4504,6.3886,1527,119710983984.0,78396191.21,1430,74867611658.0,2297,6.4504,119710983984.0,74867611658.0,EXACT_MATCH

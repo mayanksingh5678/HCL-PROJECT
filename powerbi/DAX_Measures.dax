@@ -1,0 +1,118 @@
+-- ============================================================================
+-- Project 22: Movie Ratings and Box-Office Analysis
+-- File: powerbi/DAX_Measures.dax
+-- Description: Production DAX measures for Power BI Star Schema
+-- ============================================================================
+
+-- 1. Core Catalog & Financial KPIs
+Total Movies =
+DISTINCTCOUNT(dim_movie[movie_id])
+
+Verified Financial Movies =
+CALCULATE(
+    DISTINCTCOUNT(fact_movie_performance[movie_id]),
+    fact_movie_performance[has_valid_financials] = 1
+)
+
+Total Box-Office Revenue (USD) =
+SUM(fact_movie_performance[revenue_usd])
+
+Total Production Budget (USD) =
+SUM(fact_movie_performance[budget_usd])
+
+Total Net Profit (USD) =
+CALCULATE(
+    SUM(fact_movie_performance[profit_usd]),
+    fact_movie_performance[has_valid_financials] = 1
+)
+
+Average Box-Office Revenue (USD) =
+AVERAGE(fact_movie_performance[revenue_usd])
+
+Average Net Profit (USD) =
+CALCULATE(
+    AVERAGE(fact_movie_performance[profit_usd]),
+    fact_movie_performance[has_valid_financials] = 1
+)
+
+Median ROI (%) =
+CALCULATE(
+    MEDIAN(fact_movie_performance[roi_pct]),
+    fact_movie_performance[has_valid_financials] = 1
+)
+
+Profitable Movie Rate (%) =
+VAR VerifiedCount = [Verified Financial Movies]
+VAR ProfitableCount =
+    CALCULATE(
+        DISTINCTCOUNT(fact_movie_performance[movie_id]),
+        fact_movie_performance[has_valid_financials] = 1,
+        fact_movie_performance[profit_usd] > 0
+    )
+RETURN
+    DIVIDE(ProfitableCount, VerifiedCount, 0)
+
+-- 2. Rating & Audience Engagement KPIs
+Average Rating (Voted) =
+CALCULATE(
+    AVERAGE(fact_movie_performance[vote_average]),
+    fact_movie_performance[is_zero_votes] = 0
+)
+
+Average Weighted Rating =
+CALCULATE(
+    AVERAGE(fact_movie_performance[weighted_rating]),
+    fact_movie_performance[is_zero_votes] = 0
+)
+
+Total Votes =
+SUM(fact_movie_performance[vote_count])
+
+-- 3. Multi-Genre Attribution Measures (Full-Credit vs Split-Weighted)
+Genre Split-Weighted Revenue (USD) =
+SUMX(
+    bridge_movie_genre,
+    RELATED(fact_movie_performance[revenue_usd]) * bridge_movie_genre[genre_split_weight]
+)
+
+Genre Split-Weighted Profit (USD) =
+SUMX(
+    FILTER(
+        bridge_movie_genre,
+        RELATED(fact_movie_performance[has_valid_financials]) = 1
+    ),
+    RELATED(fact_movie_performance[profit_usd]) * bridge_movie_genre[genre_split_weight]
+)
+
+-- 4. Ranking & Time Intelligence
+Profit Rank =
+IF(
+    HASONEVALUE(dim_movie[movie_id]),
+    RANKX(
+        FILTER(ALL(dim_movie), CALCULATE(MAX(fact_movie_performance[has_valid_financials])) = 1),
+        CALCULATE(SUM(fact_movie_performance[profit_usd])),
+        ,
+        DESC,
+        DENSE
+    )
+)
+
+YoY Revenue Growth (%) =
+VAR CurrentRev = [Total Box-Office Revenue (USD)]
+VAR PrevYearRev =
+    CALCULATE(
+        [Total Box-Office Revenue (USD)],
+        SAMEPERIODLASTYEAR(dim_date[full_date])
+    )
+RETURN
+    DIVIDE(CurrentRev - PrevYearRev, PrevYearRev)
+
+-- 5. Data-Quality Audit Measures
+Missing Budget Movies =
+SUM(fact_movie_performance[is_missing_budget])
+
+Zero Revenue Movies =
+SUM(fact_movie_performance[is_zero_revenue])
+
+Unit-Scale Anomaly Movies =
+SUM(fact_movie_performance[is_unit_scale_anomaly])
